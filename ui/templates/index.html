@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Luminus Hackathon</p>
+    <h1>Smart Sales Intelligence Dashboard</h1>
+    <p>Upload one CSV and watch cleaning, analytics, prediction, insights, and visualization run live.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <form id="pipeline-form" class="upload-form">
+    <label for="csv_file">Upload CSV</label>
+    <input id="csv_file" name="csv_file" type="file" accept=".csv" required>
+    <button type="submit">Run Pipeline</button>
+  </form>
+  <p class="hint">Required columns: Order_Date, Region, Category, Product_Name, Sales, Profit, Quantity</p>
+  <p id="status" class="error" style="display:none;"></p>
+  <p id="loading" class="loading" style="display:none;">Running agents and generating dashboard...</p>
+</section>
+
+<section class="panel">
+  <h2>Ask Your Data </h2>
+  <form id="chat-form" class="upload-form">
+    <input id="chat-question" type="text" placeholder="Ask: Which product sells most?" style="min-width:320px; flex:1;" required>
+    <button type="submit">Ask</button>
+  </form>
+  <p id="chat-answer" class="hint">Run pipeline first, then ask a question.</p>
+</section>
+
+<section id="results-root"></section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById("pipeline-form");
+  const statusEl = document.getElementById("status");
+  const loadingEl = document.getElementById("loading");
+  const resultsRoot = document.getElementById("results-root");
+  const chatForm = document.getElementById("chat-form");
+  const chatQuestion = document.getElementById("chat-question");
+  const chatAnswer = document.getElementById("chat-answer");
+  let charts = [];
+
+  function destroyCharts() {
+    charts.forEach((c) => c.destroy());
+    charts = [];
+  }
+
+  function showError(message) {
+    statusEl.textContent = message;
+    statusEl.style.display = "block";
+  }
+
+  function clearError() {
+    statusEl.textContent = "";
+    statusEl.style.display = "none";
+  }
+
+  function renderRows(rows, columns) {
+    return rows.map((row) => {
+      const cols = columns.map((c) => `<td>${row[c] ?? ""}</td>`).join("");
+      return `<tr>${cols}</tr>`;
+    }).join("");
+  }
+
+  function formatMoney(value) {
+    return Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+
+  function renderResults(results) {
+    const summary = results.summary || {};
+    const prediction = results.prediction || {};
+    const topProducts = results.top_products || [];
+    const regionSales = results.region_sales || [];
+    const categorySales = results.category_sales || [];
+    const monthlySales = results.monthly_sales || [];
+    const insights = results.insights || [];
+    const inventory = results.inventory_recommendations || [];
+    const stockAlerts = results.stock_alerts || [];
+    const demandForecast = results.demand_forecast_products || [];
+    const profitRisks = results.profit_risk_products || [];
+    const customerInsights = results.customer_behavior_insights || [];
+    const customerSegments = results.customer_segments || [];
+    const personalizedSuggestions = results.personalized_suggestions || [];
+    const marketing = results.marketing_recommendations || [];
+    const supplyChain = results.supply_chain_recommendations || [];
+    const storePerf = results.store_performance || [];
+    const report = results._report || {};
+
+    resultsRoot.innerHTML = `
+      <section class="card">
+        <h2>Step 1: Prediction</h2>
+        <p><strong>Predicted Sales for ${prediction.next_day ?? "N/A"}:</strong> ${formatMoney(prediction.predicted_sales)}</p>
+        <p><strong>Forecast Summary:</strong> The model predicts upcoming demand based on historical trend.</p>
+      </section>
+
+      <section class="grid two">
+        <article class="card"><h2>Step 2: Visualization - Region-wise Sales</h2><canvas id="regionChart"></canvas></article>
+        <article class="card"><h2>Step 2: Visualization - Category-wise Sales</h2><canvas id="categoryChart"></canvas></article>
+      </section>
+
+      <section class="card">
+        <h2>Step 2: Visualization - Monthly Sales Trend</h2>
+        <canvas id="monthlyChart"></canvas>
+      </section>
+
+      <section class="kpi-grid">
+        <article class="kpi-card"><p>Total Sales</p><h3>${formatMoney(summary.total_sales)}</h3></article>
+        <article class="kpi-card"><p>Total Profit</p><h3>${formatMoney(summary.total_profit)}</h3></article>
+        <article class="kpi-card"><p>Profit Margin</p><h3>${summary.profit_margin ?? 0}%</h3></article>
+        <article class="kpi-card"><p>Total Quantity</p><h3>${summary.total_quantity ?? 0}</h3></article>
+        <article class="kpi-card"><p>Avg Order Value</p><h3>${formatMoney(summary.avg_order_value)}</h3></article>
+        <article class="kpi-card"><p>Records Cleaned</p><h3>${summary.total_rows ?? 0}</h3></article>
+      </section>
+
+      <section class="grid two">
+        <article class="card">
+          <h2>Top Products</h2>
+          <table>
+            <thead><tr><th>Product</th><th>Sales</th></tr></thead>
+            <tbody>${renderRows(topProducts, ["Product_Name", "Sales"])}</tbody>
+          </table>
+        </article>
+        <article class="card">
+          <h2>Region Performance</h2>
+          <table>
+            <thead><tr><th>Region</th><th>Sales</th></tr></thead>
+            <tbody>${renderRows(regionSales, ["Region", "Sales"])}</tbody>
+          </table>
+        </article>
+      </section>
+
+      <section class="grid two">
+        <article class="card">
+          <h2>Inventory Management Decisions</h2>
+          <table>
+            <thead><tr><th>Product</th><th>Status</th><th>Days Left</th><th>Restock</th></tr></thead>
+            <tbody>${renderRows(stockAlerts.length ? stockAlerts : inventory.slice(0, 6), ["Product_Name", "status", "days_to_stockout", "recommended_restock"])}</tbody>
+          </table>
+        </article>
+        <article class="card">
+          <h2>Demand Forecast (Next 7 Days)</h2>
+          <table>
+            <thead><tr><th>Product</th><th>Predicted Demand</th><th>Trend</th></tr></thead>
+            <tbody>${renderRows(demandForecast, ["Product_Name", "Predicted_7_Day_Demand", "Demand_Trend"])}</tbody>
+          </table>
+        </article>
+      </section>
+
+      <section class="grid two">
+        <article class="card">
+          <h2>Profit Optimization Suggestions</h2>
+          <table>
+            <thead><tr><th>Product</th><th>Margin %</th><th>Action</th></tr></thead>
+            <tbody>${renderRows(profitRisks, ["Product_Name", "Margin_Percent", "Recommendation"])}</tbody>
+          </table>
+        </article>
+        <article class="card">
+          <h2>Marketing Recommendations</h2>
+          <table>
+            <thead><tr><th>Category</th><th>Best Region</th><th>Channel</th></tr></thead>
+            <tbody>${renderRows(marketing, ["Category", "Best_Region", "Recommended_Channel"])}</tbody>
+          </table>
+        </article>
+      </section>
+
+      <section class="grid two">
+        <article class="card">
+          <h2>Customer Segmentation (K-Means)</h2>
+          <table>
+            <thead><tr><th>Segment</th><th>Orders</th><th>Profile</th><th>Dominant Category</th></tr></thead>
+            <tbody>${renderRows(customerSegments, ["Segment", "Orders", "Profile", "Dominant_Category"])}</tbody>
+          </table>
+        </article>
+        <article class="card">
+          <h2>Personalized Suggestions</h2>
+          <ul>${personalizedSuggestions.map((s) => `<li>${s}</li>`).join("")}</ul>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Store Performance (Region as Branch)</h2>
+        <table>
+          <thead><tr><th>Region</th><th>Share %</th><th>Growth %</th><th>Status</th></tr></thead>
+          <tbody>${renderRows(storePerf, ["Region", "Sales_Share_Percent", "Growth_Percent", "Store_Status"])}</tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Supply Chain Decisions</h2>
+        <table>
+          <thead><tr><th>Region</th><th>Lead Days</th><th>Demand %</th><th>Recommendation</th></tr></thead>
+          <tbody>${renderRows(supplyChain, ["Region", "Predicted_Lead_Time_Days", "Demand_Share_Percent", "Recommendation"])}</tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Agent Insights</h2>
+        <ul>${insights.map((i) => `<li>${i}</li>`).join("")}${customerInsights.map((i) => `<li>${i}</li>`).join("")}</ul>
+        <p><strong>Prediction Date:</strong> ${prediction.next_day ?? "N/A"}</p>
+      </section>
+
+      ${
+        report.download_url
+          ? `<section class="card"><a class="download-btn" href="${report.download_url}" download>Download JSON Report</a></section>`
+          : ""
+      }
+    `;
+
+    const regionCtx = document.getElementById("regionChart");
+    const categoryCtx = document.getElementById("categoryChart");
+    const monthlyCtx = document.getElementById("monthlyChart");
+
+    charts.push(new Chart(regionCtx, {
+      type: "bar",
+      data: {
+        labels: regionSales.map((r) => r.Region),
+        datasets: [{ label: "Sales", data: regionSales.map((r) => r.Sales), backgroundColor: "#1d6fd8" }]
+      },
+      options: { responsive: true }
+    }));
+
+    charts.push(new Chart(categoryCtx, {
+      type: "doughnut",
+      data: {
+        labels: categorySales.map((r) => r.Category),
+        datasets: [{ data: categorySales.map((r) => r.Sales), backgroundColor: ["#8d5ce6", "#11785b", "#ff9f1a", "#ef476f"] }]
+      },
+      options: { responsive: true }
+    }));
+
+    charts.push(new Chart(monthlyCtx, {
+      type: "line",
+      data: {
+        labels: monthlySales.map((r) => r.Month),
+        datasets: [{ label: "Monthly Sales", data: monthlySales.map((r) => r.Sales), borderColor: "#11785b", backgroundColor: "rgba(17,120,91,0.2)", fill: true, tension: 0.3 }]
+      },
+      options: { responsive: true }
+    }));
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearError();
+    loadingEl.style.display = "block";
+    resultsRoot.innerHTML = "";
+    destroyCharts();
+
+    const fileInput = document.getElementById("csv_file");
+    if (!fileInput.files.length) {
+      loadingEl.style.display = "none";
+      showError("Please choose a CSV file.");
+      return;
+    }
+
+    const payload = new FormData();
+    payload.append("csv_file", fileInput.files[0]);
+
+    try {
+      const response = await fetch("/api/pipeline", { method: "POST", body: payload });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        loadingEl.style.display = "none";
+        showError(data.error || "Pipeline failed.");
+        return;
+      }
+      const results = data.results || {};
+      results._report = data.report || {};
+      renderResults(results);
+    } catch (error) {
+      showError(`Backend connection failed: ${error.message}`);
+    } finally {
+      loadingEl.style.display = "none";
+    }
+  });
+
+  chatForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = chatQuestion.value.trim();
+    if (!question) {
+      chatAnswer.textContent = "Please type a question.";
+      return;
+    }
+
+    chatAnswer.textContent = "Thinking...";
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        chatAnswer.textContent = data.error || "Chatbot failed.";
+        return;
+      }
+      chatAnswer.textContent = data.answer || "No answer available.";
+    } catch (error) {
+      chatAnswer.textContent = `Backend connection failed: ${error.message}`;
+    }
+  });
+</script>
+{% endblock %}

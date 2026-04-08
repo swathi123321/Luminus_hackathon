@@ -1,0 +1,21 @@
+Order_Date,Region,Category,Product_Name,Sales,Profit,Quantity
+2023-04-01,South,Furniture,Chair,2400,360,3
+2023-04-03,North,Technology,Laptop,52000,6200,1
+2023-04-05,East,Office Supplies,Pen,700,90,14
+2023-04-07,West,Furniture,Table,8200,980,1
+2023-04-10,South,Technology,Phone,23000,3600,2
+2023-04-12,North,Office Supplies,Notebook,1900,260,6
+2023-04-15,East,Furniture,Sofa,28000,4700,1
+2023-04-18,West,Technology,Headphones,3800,520,4
+2023-04-22,South,Office Supplies,Printer Paper,2600,320,8
+2023-04-25,North,Furniture,Office Chair,9200,1320,2
+2023-05-02,East,Technology,Tablet,14500,1850,2
+2023-05-05,West,Office Supplies,Marker,900,120,18
+2023-05-09,South,Furniture,Cabinet,11000,1580,1
+2023-05-13,North,Technology,Smart Watch,9800,1240,3
+2023-05-17,East,Office Supplies,Stapler,1200,170,9
+2023-05-21,West,Furniture,Bookshelf,7600,990,2
+2023-05-24,South,Technology,Monitor,13200,1680,3
+2023-05-28,North,Office Supplies,File Folder,1500,210,15
+2023-06-03,East,Furniture,Coffee Table,6800,860,2
+2023-06-07,West,Technology,Keyboard,4200,590,6

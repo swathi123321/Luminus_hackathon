@@ -1,0 +1,9 @@
+Order_Date,Region,Category,Product_Name,Sales,Profit,Quantity
+2023-01-01,South,Furniture,Chair,2000,300,2
+2023-01-05,North,Technology,Laptop,50000,5000,1
+2023-01-10,East,Office Supplies,Pen,500,50,10
+2023-02-01,West,Furniture,Table,7000,800,1
+2023-02-10,South,Technology,Phone,20000,3000,2
+2023-03-01,North,Office Supplies,Notebook,1500,200,5
+2023-03-05,East,Furniture,Sofa,25000,4000,1
+2023-03-10,West,Technology,Headphones,3000,400,3

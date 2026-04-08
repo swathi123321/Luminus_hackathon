@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+
+# Runtime logs
+*.log
+
+# Generated outputs
+ui/static/charts/
+data/reports/
+
+# Local auth data
+data/users.json
+
+# OS artifacts
+desktop.ini

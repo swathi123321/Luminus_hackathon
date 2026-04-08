@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="auth-shell">
+  <article class="auth-showcase">
+    <p class="eyebrow">Welcome Back</p>
+    <h2>Sign in to {{ app_name }}</h2>
+    <p>Access your AI decision dashboard, upload fresh data, and get instant business recommendations.</p>
+    <ul>
+      <li>Sales forecasting</li>
+      <li>Inventory alerts</li>
+      <li>AI chatbot insights</li>
+    </ul>
+  </article>
+
+  <article class="auth-card">
+    <h2>Login</h2>
+    <form method="POST" class="auth-form">
+      <label>Email</label>
+      <input type="email" name="email" placeholder="you@example.com" required>
+      <label>Password</label>
+      <input type="password" name="password" placeholder="Enter password" required>
+      <button type="submit">Login</button>
+    </form>
+    <p class="auth-meta">New user? <a href="{{ url_for('signup') }}">Create account</a></p>
+  </article>
+</section>
+{% endblock %}

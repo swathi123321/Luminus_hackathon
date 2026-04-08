@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Welcome to {{ app_name }}</p>
+    <h1>One Platform for Sales, Inventory, and Decision Intelligence</h1>
+    <p>Upload your business data, predict sales, detect weak regions, get stock recommendations, and ask questions through an AI chatbot.</p>
+    <div class="cta-row">
+      <a class="download-btn" href="{{ url_for('dashboard') }}">Open Dashboard</a>
+      {% if not user_name %}
+      <a class="btn-secondary" href="{{ url_for('signup') }}">Create Account</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
